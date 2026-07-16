@@ -1,0 +1,110 @@
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <Adafruit_BMP085.h>
+
+// OLED Setup
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+#define OLED_ADDRESS 0x3C
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+Adafruit_BMP085 bmp;
+
+void showError(const __FlashStringHelper *msg);
+
+void setup() {
+  Serial.begin(9600);
+
+  // Initialize OLED
+  if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
+    Serial.println(F("SSD1306 not found"));
+    while (true);
+  }
+
+  // Splash Screen
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setTextSize(2);
+  int16_t x1, y1;
+  uint16_t w, h;
+
+  display.getTextBounds("CUBESAT", 0, 0, &x1, &y1, &w, &h);
+  display.setCursor((SCREEN_WIDTH - w) / 2, 18);
+  display.print("CUBESAT");
+
+  display.setTextSize(1);
+  display.getTextBounds("Sensor Station", 0, 0, &x1, &y1, &w, &h);
+  display.setCursor((SCREEN_WIDTH - w) / 2, 44);
+  display.print("Sensor Station");
+
+  display.drawRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SSD1306_WHITE);
+  display.display();
+  delay(5000);
+
+  // Initialize BMP180
+  if (!bmp.begin()) {
+    Serial.println(F("BMP180 not found"));
+    showError(F("BMP180 MISSING"));
+    while (true);
+  }
+}
+
+void loop() {
+
+  float tempC = bmp.readTemperature();
+  long pressure = bmp.readPressure();
+  float altitude = bmp.readAltitude();
+
+  display.clearDisplay();
+
+  // Header
+  display.fillRect(0, 0, SCREEN_WIDTH, 13, SSD1306_WHITE);
+  display.setTextColor(SSD1306_BLACK);
+  display.setTextSize(1);
+  display.setCursor(2, 3);
+  display.print("BMP180");
+
+  // Data
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setCursor(0, 18);
+  display.print("Temp:");
+  display.setCursor(50, 18);
+  display.print(tempC, 1);
+  display.print(" C");
+
+  display.setCursor(0, 32);
+  display.print("Press:");
+  display.setCursor(50, 32);
+  display.print(pressure / 100.0, 1);
+  display.print(" hPa");
+
+  display.setCursor(0, 46);
+  display.print("Alt:");
+  display.setCursor(50, 46);
+  display.print(altitude, 1);
+  display.print(" m");
+
+  display.display();
+
+  delay(500);
+}
+
+void showError(const __FlashStringHelper *msg) {
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setCursor(0, 15);
+  display.println("!!! ERROR !!!");
+  display.println();
+  display.println(msg);
+  display.println();
+  display.println("Check wiring");
+  display.println("& reset");
+
+  display.display();
+}
