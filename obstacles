@@ -1,0 +1,99 @@
+// --- PIN DEFINITIONS ---
+
+// Motor pins
+int motorLeftSpeed = 3;
+int motorLeftDir1 = 2;
+int motorLeftDir2 = 4;
+
+int motorRightSpeed = 5;
+int motorRightDir1 = 6;
+int motorRightDir2 = 7;
+
+// Ultrasonic Sensor pins
+int trigPin = 10;
+int echoPin = 9;
+
+// --- SPEED SETTINGS ---
+int baseSpeed = 150;
+int turnSpeed = 180;
+int safeDistance = 30;
+
+void setup() {
+  // Motor pins
+  pinMode(motorLeftSpeed, OUTPUT);
+  pinMode(motorRightSpeed, OUTPUT);
+  pinMode(motorLeftDir1, OUTPUT);
+  pinMode(motorLeftDir2, OUTPUT);
+  pinMode(motorRightDir1, OUTPUT);
+  pinMode(motorRightDir2, OUTPUT);
+
+  // Ultrasonic pins
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  long duration;
+  long distance;
+
+  // Trigger ultrasonic sensor
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  // Read echo
+  duration = pulseIn(echoPin, HIGH);
+  distance = duration * 0.034 / 2;
+
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  // Decision making
+  if (distance > safeDistance || distance == 0) {
+    goForward();
+  } else {
+    stopMotors();
+    delay(500);
+
+    turnLeft();
+    delay(600);
+
+    stopMotors();
+    delay(100);
+  }
+}
+
+// -------- Motor Functions --------
+
+void goForward() {
+  digitalWrite(motorLeftDir1, HIGH);
+  digitalWrite(motorLeftDir2, LOW);
+
+  digitalWrite(motorRightDir1, HIGH);
+  digitalWrite(motorRightDir2, LOW);
+
+  analogWrite(motorLeftSpeed, baseSpeed);
+  analogWrite(motorRightSpeed, baseSpeed);
+}
+
+void turnLeft() {
+  digitalWrite(motorLeftDir1, LOW);
+  digitalWrite(motorLeftDir2, HIGH);
+
+  digitalWrite(motorRightDir1, HIGH);
+  digitalWrite(motorRightDir2, LOW);
+
+  analogWrite(motorLeftSpeed, turnSpeed);
+  analogWrite(motorRightSpeed, turnSpeed);
+}
+
+void stopMotors() {
+  analogWrite(motorLeftSpeed, 0);
+  analogWrite(motorRightSpeed, 0);
+}
