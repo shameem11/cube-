@@ -1,0 +1,112 @@
+// --- PIN DEFINITIONS ---
+// Motor pins
+int motorLeftSpeed = 3;
+int motorLeftDir1 = 2;
+int motorLeftDir2 = 4;
+int motorRightSpeed = 5;
+int motorRightDir1 = 6;
+int motorRightDir2 = 7;
+
+// IR Sensor pins
+int leftSensor = 8;
+int rightSensor = 12;  
+
+// --- SPEED SETTINGS ---
+int baseSpeed = 150;
+int turnSpeed = baseSpeed * 0.6;   // turns at 60% of base speed
+int searchSpeed = baseSpeed * 0.5; // slower spin while searching for the line
+
+// Tracks which side the line was last seen on, for recovery search
+bool lastWasLeft = true;
+
+void setup() {
+  // Motor pins
+  pinMode(motorLeftSpeed, OUTPUT);
+  pinMode(motorRightSpeed, OUTPUT);
+  pinMode(motorLeftDir1, OUTPUT);
+  pinMode(motorLeftDir2, OUTPUT);
+  pinMode(motorRightDir1, OUTPUT);
+  pinMode(motorRightDir2, OUTPUT);
+
+  // Sensor pins
+  pinMode(leftSensor, INPUT);
+  pinMode(rightSensor, INPUT);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  bool left = digitalRead(leftSensor);
+  bool right = digitalRead(rightSensor);
+
+  if (left == LOW && right == LOW) {
+    // Both sensors on black -> go straight
+    goForward();
+  }
+  else if (left == HIGH && right == LOW) {
+    // Line drifted right
+    turnRight();
+    lastWasLeft = false;
+  }
+  else if (left == LOW && right == HIGH) {
+    // Line drifted left
+    turnLeft();
+    lastWasLeft = true;
+  }
+  else {
+    // Line lost — spin toward the side it was last seen on
+    searchLine();
+  }
+
+  delay(10);
+}
+
+// ---------------- Motor Functions ----------------
+void goForward() {
+  digitalWrite(motorLeftDir1, HIGH);
+  digitalWrite(motorLeftDir2, LOW);
+  digitalWrite(motorRightDir1, HIGH);
+  digitalWrite(motorRightDir2, LOW);
+  analogWrite(motorLeftSpeed, baseSpeed);
+  analogWrite(motorRightSpeed, baseSpeed);
+}
+
+void turnLeft() {
+  digitalWrite(motorLeftDir1, LOW);
+  digitalWrite(motorLeftDir2, HIGH);
+  digitalWrite(motorRightDir1, HIGH);
+  digitalWrite(motorRightDir2, LOW);
+  analogWrite(motorLeftSpeed, turnSpeed);
+  analogWrite(motorRightSpeed, baseSpeed);
+}
+
+void turnRight() {
+  digitalWrite(motorLeftDir1, HIGH);
+  digitalWrite(motorLeftDir2, LOW);
+  digitalWrite(motorRightDir1, LOW);
+  digitalWrite(motorRightDir2, HIGH);
+  analogWrite(motorLeftSpeed, baseSpeed);
+  analogWrite(motorRightSpeed, turnSpeed);
+}
+
+void searchLine() {
+  // Spin in place toward the last known line direction
+  if (lastWasLeft) {
+    digitalWrite(motorLeftDir1, LOW);
+    digitalWrite(motorLeftDir2, HIGH);
+    digitalWrite(motorRightDir1, HIGH);
+    digitalWrite(motorRightDir2, LOW);
+  } else {
+    digitalWrite(motorLeftDir1, HIGH);
+    digitalWrite(motorLeftDir2, LOW);
+    digitalWrite(motorRightDir1, LOW);
+    digitalWrite(motorRightDir2, HIGH);
+  }
+  analogWrite(motorLeftSpeed, searchSpeed);
+  analogWrite(motorRightSpeed, searchSpeed);
+}
+
+void stopMotors() {
+  analogWrite(motorLeftSpeed, 0);
+  analogWrite(motorRightSpeed, 0);
+}
